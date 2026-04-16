@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Story {
+  id                  String                 @id
+  slug                String                 @unique
+  title               String
+  level               Int
+  party               String
+  duration            String
+  tone                String
+  status              String
+  sourcePath          String                 @unique
+  oneLinerPremise     String                 @db.Text
+  characterHooks      String                 @db.Text
+  storyBeats          String                 @db.Text
+  midBattleEncounter  String                 @db.Text
+  endBattle           String                 @db.Text
+  moralChoice         String?                @db.Text
+  npcRoster           String                 @db.Text
+  quickReferenceNotes String                 @db.Text
+  fullText            String                 @db.Text
+  lastIndexedAt       DateTime?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  rooms               StoryRoom[]
+  miniAssignments     StoryMiniAssignment[]
+}
+
+model StoryRoom {
+  id                 String                      @id @default(cuid())
+  storyId            String
+  name               String
+  purpose            String                      @db.Text
+  layout             String                      @db.Text
+  setupNotes         String?                     @db.Text
+  displayOrder       Int
+  miniRequirements   String                      @db.Text
+  terrainRequirements String                     @db.Text
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
+  story              Story                       @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  terrainAssignments StoryRoomTerrainAssignment[]
+
+  @@unique([storyId, name])
+  @@index([storyId, displayOrder])
+}
+
+model Mini {
+  id               String                @id @default(cuid())
+  name             String
+  category         String
+  isPrinted        Boolean               @default(false)
+  quantityPrinted  Int                   @default(0)
+  notes            String?               @db.Text
+  imageUrl         String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  storyAssignments StoryMiniAssignment[]
+}
+
+model Terrain {
+  id               String                      @id @default(cuid())
+  name             String
+  category         String
+  quantityOwned    Int                         @default(0)
+  notes            String?                     @db.Text
+  imageUrl         String?
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+  roomAssignments  StoryRoomTerrainAssignment[]
+}
+
+model StoryMiniAssignment {
+  id               String   @id @default(cuid())
+  storyId          String
+  miniId           String
+  quantityRequired Int      @default(1)
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  story            Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  mini             Mini     @relation(fields: [miniId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, miniId])
+  @@index([miniId])
+}
+
+model StoryRoomTerrainAssignment {
+  id               String   @id @default(cuid())
+  storyRoomId      String
+  terrainId        String
+  quantityRequired Int      @default(1)
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  storyRoom        StoryRoom @relation(fields: [storyRoomId], references: [id], onDelete: Cascade)
+  terrain          Terrain   @relation(fields: [terrainId], references: [id], onDelete: Cascade)
+
+  @@unique([storyRoomId, terrainId])
+  @@index([terrainId])
+}
